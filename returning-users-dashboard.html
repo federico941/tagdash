@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Returning Users — Tagvenue</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8fafc;color:#1e293b}
+.header{background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:32px 40px}
+.header h1{color:#fff;font-size:24px;font-weight:800;display:flex;align-items:center;gap:10px}
+.header p{color:#a5b4fc;font-size:13px;margin-top:6px;margin-left:36px}
+.wrap{max-width:1200px;margin:0 auto;padding:32px 24px}
+
+/* KPI cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:36px}
+.kpi{background:#fff;border-radius:16px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.07);border:1px solid #f1f5f9}
+.kpi-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#94a3b8;margin-bottom:6px}
+.kpi-value{font-size:32px;font-weight:800;line-height:1;margin-bottom:4px}
+.kpi-sub{font-size:11px;color:#94a3b8}
+
+/* Section titles */
+.section{margin-bottom:36px}
+.section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#64748b;
+  margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'';width:4px;height:18px;border-radius:4px;background:#6366f1;display:inline-block}
+
+/* Cards */
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.07);border:1px solid #f1f5f9;overflow:hidden}
+.card-pad{padding:20px}
+
+/* Tabs */
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:6px 16px;border-radius:99px;font-size:13px;font-weight:600;cursor:pointer;
+  border:1px solid #e2e8f0;background:#fff;color:#64748b;transition:.15s}
+.tab:hover{border-color:#c7d2fe}
+.tab.active{color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(99,102,241,.3)}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8fafc;color:#94a3b8;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+  padding:10px 14px;font-weight:600;white-space:nowrap}
+td{padding:10px 14px;border-top:1px solid #f8fafc}
+tr.ret td{background:#eef2ff}
+tr:hover td{background:#f8fafc}
+tr.ret:hover td{background:#e0e7ff}
+.ta-r{text-align:right}
+.fw7{font-weight:700}
+.fw8{font-weight:800;font-size:15px}
+.c-ind{color:#4338ca}
+.c-muted{color:#94a3b8}
+.c-mid{color:#64748b}
+
+/* Badges & deltas */
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;color:#fff}
+.delta{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px}
+.delta-p{background:#f0fdf4;color:#16a34a}
+.delta-n{background:#fef2f2;color:#dc2626}
+
+/* Two-col grid */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* Chart containers */
+.chart-wrap{position:relative;padding:20px}
+.chart-label{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700;letter-spacing:.06em;margin-bottom:12px}
+
+/* Hidden */
+.hidden{display:none}
+
+footer{text-align:center;font-size:11px;color:#94a3b8;padding:16px 0 32px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>🔄 Returning Users Analysis</h1>
+  <p>Tagvenue · Last 2 years · Global Gross Revenue in GBP · Returning = enquiry gap ≥ 30 days</p>
+</div>
+
+<div class="wrap">
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Returning enquiries</div>
+      <div class="kpi-value" style="color:#6366f1">15%</div>
+      <div class="kpi-sub">of all enquiries (≥30d gap)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Revenue share</div>
+      <div class="kpi-value" style="color:#8b5cf6">23.1%</div>
+      <div class="kpi-sub">from returning users</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">CVR uplift</div>
+      <div class="kpi-value" style="color:#10b981">+68%</div>
+      <div class="kpi-sub">returning vs new (26.8% vs 16.0%)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">London share</div>
+      <div class="kpi-value" style="color:#f59e0b">~56%</div>
+      <div class="kpi-sub">of all returning users globally</div>
+    </div>
+  </div>
+
+  <!-- FULL FUNNEL -->
+  <div class="section">
+    <div class="section-title">Full Funnel — All Niches</div>
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th style="text-align:left">User type</th>
+          <th class="ta-r">Enquiries</th><th class="ta-r">% Enq</th>
+          <th class="ta-r" style="color:#6366f1">CVR</th>
+          <th class="ta-r">Bookings</th><th class="ta-r">% Book</th>
+          <th class="ta-r">Revenue</th><th class="ta-r">% Rev</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="fw7">New users</td><td class="ta-r c-mid">367,449</td><td class="ta-r c-muted">81.1%</td><td class="ta-r fw8 c-mid">16.0%</td><td class="ta-r c-mid">58,883</td><td class="ta-r c-muted">71.7%</td><td class="ta-r fw7">£6.92M</td><td class="ta-r c-muted">72.3%</td></tr>
+          <tr class="ret"><td class="fw7 c-ind">Returning (≥30d) ⭐</td><td class="ta-r c-mid">68,182</td><td class="ta-r fw7 c-ind">15.0%</td><td class="ta-r fw8 c-ind">26.8%</td><td class="ta-r c-mid">18,286</td><td class="ta-r fw7 c-ind">22.3%</td><td class="ta-r fw7">£2.21M</td><td class="ta-r fw7 c-ind">23.1%</td></tr>
+          <tr><td class="fw7">Recent repeat (&lt;30d)</td><td class="ta-r c-mid">17,597</td><td class="ta-r c-muted">3.9%</td><td class="ta-r fw8 c-mid">28.2%</td><td class="ta-r c-mid">4,958</td><td class="ta-r c-muted">6.0%</td><td class="ta-r fw7">£444K</td><td class="ta-r c-muted">4.6%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- NICHE FUNNEL -->
+  <div class="section">
+    <div class="section-title">Funnel by Niche</div>
+    <div class="tabs">
+      <button class="tab active" style="background:#ec4899;border-color:#ec4899" onclick="switchNiche(this,'social')">Social / Party</button>
+      <button class="tab" onclick="switchNiche(this,'production')">Production</button>
+      <button class="tab" onclick="switchNiche(this,'meeting')">Meeting / Business</button>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <table>
+          <thead><tr>
+            <th style="text-align:left">Type</th>
+            <th class="ta-r">Enq %</th>
+            <th class="ta-r" style="color:#6366f1">CVR</th>
+            <th class="ta-r">Book %</th><th class="ta-r">Rev %</th><th class="ta-r">Avg £</th>
+          </tr></thead>
+          <tbody id="niche-table-body"></tbody>
+        </table>
+      </div>
+      <div class="card chart-wrap">
+        <div class="chart-label">CVR comparison</div>
+        <canvas id="niche-chart" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CVR BY EVENT TYPE -->
+  <div class="section">
+    <div class="section-title">CVR Uplift by Event Type — Returning vs New</div>
+    <div class="tabs">
+      <button class="tab active" style="background:#6366f1;border-color:#6366f1" onclick="filterCvr(this,'all')">All events</button>
+      <button class="tab" onclick="filterCvr(this,'pos')">Positive uplift ✅</button>
+      <button class="tab" onclick="filterCvr(this,'neg')">Negative uplift ⚠️</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th style="text-align:left">Event type</th>
+          <th style="text-align:left">Category</th>
+          <th class="ta-r">New CVR</th>
+          <th class="ta-r" style="color:#6366f1">Returning CVR</th>
+          <th class="ta-r">Δ (ppt)</th>
+        </tr></thead>
+        <tbody id="cvr-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CITIES -->
+  <div class="section">
+    <div class="section-title">Top Cities — Returning Users</div>
+    <div class="tabs">
+      <button class="tab active" style="background:#ec4899;border-color:#ec4899" onclick="switchCity(this,'social')">Social / Party</button>
+      <button class="tab" onclick="switchCity(this,'production')">Production</button>
+    </div>
+    <div class="grid2">
+      <div class="card chart-wrap">
+        <div class="chart-label">Returning users by city</div>
+        <canvas id="city-chart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr>
+            <th style="text-align:left">City</th>
+            <th class="ta-r">Returning</th>
+            <th class="ta-r">Return rate</th>
+            <th class="ta-r" style="color:#6366f1">Ret. CVR</th>
+            <th class="ta-r">Global share</th>
+          </tr></thead>
+          <tbody id="city-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW: XMAS + GAP -->
+  <div class="grid2 section">
+    <div>
+      <div class="section-title">🎄 Christmas Party — Year-on-Year Loyalty</div>
+      <div class="card chart-wrap">
+        <p style="font-size:12px;color:#64748b;margin-bottom:4px">Users who enquired Xmas → returned for Xmas next year</p>
+        <p style="font-size:12px;color:#64748b;margin-bottom:16px">Overall Xmas returning rate: <strong style="color:#6366f1">20.5%</strong> · Avg gap: <strong style="color:#6366f1">420 days</strong></p>
+        <canvas id="xmas-chart" height="180"></canvas>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Time Gap Between Enquiries</div>
+      <div class="card chart-wrap">
+        <p style="font-size:12px;color:#64748b;margin-bottom:16px">
+          <span style="color:#6366f1;font-weight:600">Highlighted</span>: users silent 6+ months — best re-engagement targets (40,611 enquiries)
+        </p>
+        <canvas id="gap-chart" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+<footer>Tagvenue · Data from BigQuery · Last 2 years · Returning user = enquiry gap ≥ 30 days</footer>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+
+const NICHE = {
+  social: {
+    color: '#ec4899',
+    rows: [
+      { type:'New',       pctEnq:84.9, cvr:11.6, pctBook:80.4, pctRev:75.6, avg:175 },
+      { type:'Returning', pctEnq:12.3, cvr:17.0, pctBook:17.0, pctRev:21.0, avg:230 },
+      { type:'Repeat',    pctEnq: 2.8, cvr:11.2, pctBook: 2.6, pctRev: 3.4, avg:248 },
+    ]
+  },
+  production: {
+    color: '#f59e0b',
+    rows: [
+      { type:'New',       pctEnq:71.3, cvr:38.8, pctBook:63.8, pctRev:65.7, avg:20 },
+      { type:'Returning', pctEnq:22.1, cvr:52.5, pctBook:26.7, pctRev:25.8, avg:19 },
+      { type:'Repeat',    pctEnq: 6.7, cvr:61.7, pctBook: 9.5, pctRev: 8.4, avg:17 },
+    ]
+  },
+  meeting: {
+    color: '#10b981',
+    rows: [
+      { type:'New',       pctEnq:73.5, cvr:27.1, pctBook:65.4, pctRev:61.9, avg:86 },
+      { type:'Returning', pctEnq:20.9, cvr:38.9, pctBook:26.6, pctRev:30.6, avg:104 },
+      { type:'Repeat',    pctEnq: 5.6, cvr:43.2, pctBook: 8.0, pctRev: 7.4, avg:84 },
+    ]
+  }
+};
+
+const CVR_DATA = [
+  { event:'Music Studio',     cat:'Production',   cc:'#f59e0b', nw:25.8, ret:48.0, d:22.1 },
+  { event:'Dance Class',      cat:'Production',   cc:'#f59e0b', nw:35.2, ret:54.8, d:19.6 },
+  { event:'Classroom',        cat:'Meeting',      cc:'#10b981', nw:19.3, ret:37.5, d:18.2 },
+  { event:'Boardroom',        cat:'Meeting',      cc:'#10b981', nw:32.5, ret:48.9, d:16.3 },
+  { event:'Rehearsal Studio', cat:'Production',   cc:'#f59e0b', nw:40.7, ret:56.0, d:15.3 },
+  { event:'Photo Shoot',      cat:'Production',   cc:'#f59e0b', nw:40.9, ret:54.2, d:13.3 },
+  { event:'Meeting Room',     cat:'Meeting',      cc:'#10b981', nw:35.3, ret:47.5, d:12.2 },
+  { event:'Film Studio',      cat:'Production',   cc:'#f59e0b', nw:32.0, ret:44.1, d:12.1 },
+  { event:'Corporate Party',  cat:'Social/Party', cc:'#ec4899', nw:12.7, ret:22.9, d:10.2 },
+  { event:'Christmas Party',  cat:'Social/Party', cc:'#ec4899', nw:13.1, ret:21.3, d: 8.3 },
+  { event:'Birthday Party',   cat:'Social/Party', cc:'#ec4899', nw:14.6, ret:22.6, d: 8.0 },
+  { event:'Summer Party',     cat:'Social/Party', cc:'#ec4899', nw:11.0, ret:18.2, d: 7.1 },
+  { event:'18th Birthday',    cat:'Social/Party', cc:'#ec4899', nw: 9.2, ret: 4.4, d:-4.8 },
+  { event:'Hen Party',        cat:'Social/Party', cc:'#ec4899', nw:15.0, ret:13.0, d:-2.0 },
+];
+
+const CITIES = {
+  social: [
+    { city:'London',     flag:'🇬🇧', ret:16200, rate:21.4, cvr:19.4, share:56.8 },
+    { city:'Singapore',  flag:'🇸🇬', ret: 2181, rate:12.9, cvr:15.8, share: 7.7 },
+    { city:'New York',   flag:'🇺🇸', ret: 1466, rate: 7.3, cvr:12.2, share: 5.1 },
+    { city:'Melbourne',  flag:'🇦🇺', ret: 1289, rate:10.2, cvr:13.4, share: 4.5 },
+    { city:'Manchester', flag:'🇬🇧', ret: 1145, rate:13.3, cvr:15.1, share: 4.0 },
+    { city:'Sydney',     flag:'🇦🇺', ret: 1053, rate:10.3, cvr:11.8, share: 3.7 },
+    { city:'Toronto',    flag:'🇨🇦', ret:  976, rate: 8.6, cvr:11.6, share: 3.4 },
+    { city:'Birmingham', flag:'🇬🇧', ret:  733, rate:11.6, cvr:12.9, share: 2.6 },
+  ],
+  production: [
+    { city:'London',     flag:'🇬🇧', ret:3845, rate:29.7, cvr:49.5, share:54.6 },
+    { city:'Singapore',  flag:'🇸🇬', ret: 919, rate:22.5, cvr:47.8, share:13.0 },
+    { city:'Sydney',     flag:'🇦🇺', ret: 496, rate:20.8, cvr:54.2, share: 7.0 },
+    { city:'Melbourne',  flag:'🇦🇺', ret: 323, rate:16.9, cvr:41.6, share: 4.6 },
+    { city:'Toronto',    flag:'🇨🇦', ret: 275, rate:14.9, cvr:47.7, share: 3.9 },
+    { city:'Manchester', flag:'🇬🇧', ret: 246, rate:18.6, cvr:28.2, share: 3.5 },
+    { city:'Birmingham', flag:'🇬🇧', ret: 239, rate:23.4, cvr:49.8, share: 3.4 },
+    { city:'New York',   flag:'🇺🇸', ret: 216, rate:10.1, cvr:51.9, share: 3.1 },
+  ]
+};
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+
+let currentNiche = 'social';
+let currentCity  = 'social';
+let currentCvr   = 'all';
+let nicheChart, cityChart;
+
+// ── CHART HELPERS ─────────────────────────────────────────────────────────────
+
+const CHART_DEFAULTS = {
+  plugins:{ legend:{ display:false }, tooltip:{ callbacks:{} } },
+  scales:{ x:{ grid:{ color:'#f1f5f9' }, ticks:{ font:{ size:11 } } },
+           y:{ grid:{ color:'#f1f5f9' }, ticks:{ font:{ size:11 } } } }
+};
+
+function destroyAndCreate(canvasId, config) {
+  const existing = Chart.getChart(canvasId);
+  if (existing) existing.destroy();
+  return new Chart(document.getElementById(canvasId), config);
+}
+
+// ── NICHE ─────────────────────────────────────────────────────────────────────
+
+function renderNicheTable(key) {
+  const { rows, color } = NICHE[key];
+  document.getElementById('niche-table-body').innerHTML = rows.map(r => {
+    const isRet = r.type === 'Returning';
+    return `<tr${isRet?' class="ret"':''}>
+      <td class="fw7${isRet?' c-ind':''}">${isRet ? r.type+' ⭐' : r.type}</td>
+      <td class="ta-r c-muted">${r.pctEnq}%</td>
+      <td class="ta-r fw8${isRet?' c-ind':' c-mid'}">${r.cvr}%</td>
+      <td class="ta-r c-muted">${r.pctBook}%</td>
+      <td class="ta-r${isRet?' fw7 c-ind':' c-muted'}">${r.pctRev}%</td>
+      <td class="ta-r fw7${isRet?' c-ind':''}">&pound;${r.avg}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderNicheChart(key) {
+  const { rows, color } = NICHE[key];
+  nicheChart = destroyAndCreate('niche-chart', {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.type),
+      datasets:[{ data: rows.map(r => r.cvr), borderRadius:6,
+        backgroundColor: rows.map(r => r.type==='Returning' ? color : '#e2e8f0') }]
+    },
+    options: { ...CHART_DEFAULTS, plugins:{ legend:{display:false},
+      datalabels:{ display:false },
+      tooltip:{ callbacks:{ label: ctx => ` CVR: ${ctx.raw}%` } } },
+      scales:{ x:{ grid:{color:'#f1f5f9'}, ticks:{font:{size:12}} },
+               y:{ grid:{color:'#f1f5f9'}, ticks:{font:{size:11}, callback: v=>v+'%'}, max:80 } } }
+  });
+}
+
+function switchNiche(btn, key) {
+  document.querySelectorAll('.tabs')[0].querySelectorAll('.tab').forEach(b=>{
+    b.classList.remove('active');
+    b.style.background=''; b.style.borderColor='';
+  });
+  btn.classList.add('active');
+  btn.style.background = NICHE[key].color;
+  btn.style.borderColor = NICHE[key].color;
+  currentNiche = key;
+  renderNicheTable(key);
+  renderNicheChart(key);
+}
+
+// ── CVR TABLE ────────────────────────────────────────────────────────────────
+
+function renderCvrTable(filter) {
+  const rows = filter==='pos' ? CVR_DATA.filter(r=>r.d>0)
+             : filter==='neg' ? CVR_DATA.filter(r=>r.d<0)
+             : CVR_DATA;
+  document.getElementById('cvr-table-body').innerHTML = rows.map(r => `
+    <tr>
+      <td class="fw7">${r.event}</td>
+      <td><span class="badge" style="background:${r.cc}">${r.cat}</span></td>
+      <td class="ta-r c-muted">${r.nw}%</td>
+      <td class="ta-r fw7 c-ind">${r.ret}%</td>
+      <td class="ta-r"><span class="delta ${r.d>0?'delta-p':'delta-n'}">${r.d>0?'+':''}${r.d} ppt</span></td>
+    </tr>`).join('');
+}
+
+function filterCvr(btn, filter) {
+  document.querySelectorAll('.tabs')[1].querySelectorAll('.tab').forEach(b=>{
+    b.classList.remove('active'); b.style.background=''; b.style.borderColor='';
+  });
+  btn.classList.add('active');
+  btn.style.background='#6366f1'; btn.style.borderColor='#6366f1';
+  currentCvr = filter;
+  renderCvrTable(filter);
+}
+
+// ── CITIES ───────────────────────────────────────────────────────────────────
+
+function renderCityTable(key) {
+  const rows = CITIES[key];
+  const color = key==='social' ? '#ec4899' : '#f59e0b';
+  document.getElementById('city-table-body').innerHTML = rows.map((r,i)=>`
+    <tr${i===0?' class="ret"':''}>
+      <td class="fw7">${r.flag} ${i===0?`<span class="c-ind">${r.city} ⭐</span>`:r.city}</td>
+      <td class="ta-r fw7">${r.ret.toLocaleString()}</td>
+      <td class="ta-r c-mid">${r.rate}%</td>
+      <td class="ta-r fw7 c-ind">${r.cvr}%</td>
+      <td class="ta-r fw7${i===0?' c-ind':' c-muted'}">${r.share}%</td>
+    </tr>`).join('');
+}
+
+function renderCityChart(key) {
+  const rows = CITIES[key];
+  const color = key==='social' ? '#ec4899' : '#f59e0b';
+  cityChart = destroyAndCreate('city-chart', {
+    type:'bar',
+    data:{
+      labels: rows.map(r=>r.flag+' '+r.city),
+      datasets:[{ data: rows.map(r=>r.ret), borderRadius:6,
+        backgroundColor: rows.map((_,i)=>i===0?color:'#c7d2fe') }]
+    },
+    options:{ indexAxis:'y',
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>' Returning: '+ctx.raw.toLocaleString() } } },
+      scales:{ x:{ grid:{color:'#f1f5f9'}, ticks:{font:{size:10}} },
+               y:{ grid:{display:false}, ticks:{font:{size:11}} } } }
+  });
+}
+
+function switchCity(btn, key) {
+  document.querySelectorAll('.tabs')[2].querySelectorAll('.tab').forEach(b=>{
+    b.classList.remove('active'); b.style.background=''; b.style.borderColor='';
+  });
+  const color = key==='social'?'#ec4899':'#f59e0b';
+  btn.classList.add('active'); btn.style.background=color; btn.style.borderColor=color;
+  currentCity=key;
+  renderCityTable(key);
+  renderCityChart(key);
+}
+
+// ── STATIC CHARTS ─────────────────────────────────────────────────────────────
+
+function renderXmasChart() {
+  destroyAndCreate('xmas-chart', {
+    type:'bar',
+    data:{
+      labels:['2023','2024'],
+      datasets:[
+        { label:'Total Xmas enquirers', data:[4978,4592], backgroundColor:'#e0e7ff', borderRadius:6 },
+        { label:'Came back next year',  data:[232,235],  backgroundColor:'#6366f1', borderRadius:6 }
+      ]
+    },
+    options:{ plugins:{ legend:{ position:'bottom', labels:{ font:{size:11}, boxWidth:12 } },
+      tooltip:{ callbacks:{} } },
+      scales:{ x:{ grid:{color:'#f1f5f9'}, ticks:{font:{size:12}} },
+               y:{ grid:{color:'#f1f5f9'}, ticks:{font:{size:11}} } } }
+  });
+}
+
+function renderGapChart() {
+  const labels = ['< 30d','30–90d','90–180d','6–12m','> 12m'];
+  const data   = [16665,14381,11412,14604,26007];
+  const colors = ['#c7d2fe','#c7d2fe','#c7d2fe','#6366f1','#6366f1'];
+  destroyAndCreate('gap-chart', {
+    type:'bar',
+    data:{ labels, datasets:[{ data, backgroundColor:colors, borderRadius:6 }] },
+    options:{ plugins:{ legend:{display:false},
+      tooltip:{ callbacks:{ label: ctx=>' '+ctx.raw.toLocaleString()+' enquiries' } } },
+      scales:{ x:{ grid:{color:'#f1f5f9'}, ticks:{font:{size:11}} },
+               y:{ grid:{color:'#f1f5f9'}, ticks:{font:{size:10}, callback:v=>(v/1000).toFixed(0)+'K'} } } }
+  });
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+
+renderNicheTable('social');
+renderNicheChart('social');
+renderCvrTable('all');
+renderCityTable('social');
+renderCityChart('social');
+renderXmasChart();
+renderGapChart();
+</script>
+</body>
+</html>
